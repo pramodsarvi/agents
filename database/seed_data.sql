@@ -31,6 +31,40 @@ INSERT INTO stores (site_id, store_name, store_code, store_type, capacity, manag
 (5, 'PNW Distribution Hub', 'PNW-DH-001', 'distribution_center', 140000, 'Patricia Moore', true),
 (5, 'PNW Express Fulfillment', 'PNW-EF-001', 'fulfillment', 55000, 'Daniel White', true);
 
+-- Add business metrics for sites and stores
+UPDATE sites
+SET
+    region = CASE
+        WHEN state IN ('CA', 'WA') THEN 'West'
+        WHEN state IN ('NJ') THEN 'East'
+        WHEN state IN ('IL') THEN 'Midwest'
+        WHEN state IN ('TX') THEN 'South'
+        ELSE 'Central'
+    END,
+    regional_director = CASE site_id
+        WHEN 1 THEN 'Olivia Carter'
+        WHEN 2 THEN 'Benjamin Foster'
+        WHEN 3 THEN 'Grace Simmons'
+        WHEN 4 THEN 'Henry Brooks'
+        WHEN 5 THEN 'Natalie Reed'
+    END,
+    monthly_revenue = 900000 + (site_id * 185000),
+    monthly_operating_cost = 420000 + (site_id * 76000),
+    total_inventory_value = 2200000 + (site_id * 315000),
+    utilization_rate = 68 + (site_id * 4.2);
+
+UPDATE stores
+SET
+    monthly_revenue = 180000 + (store_id * 42500),
+    quarterly_revenue = (180000 + (store_id * 42500)) * 3,
+    monthly_operating_cost = 92000 + (store_id * 21000),
+    inventory_value = 350000 + (store_id * 87000),
+    avg_order_value = 145 + (store_id * 6.5),
+    daily_orders = 110 + (store_id * 14),
+    return_rate = ROUND((1.8 + (store_id * 0.17))::numeric, 2),
+    on_time_shipment_rate = ROUND((96.5 - (store_id * 0.28))::numeric, 2),
+    customer_satisfaction_score = ROUND((4.15 + ((store_id % 4) * 0.12))::numeric, 2);
+
 -- Insert Employees (varied positions across all stores)
 INSERT INTO employees (employee_code, first_name, last_name, email, phone, store_id, site_id, position, department, hire_date, employment_status, hourly_rate, shift) VALUES
 -- WC Main Warehouse (Store 1)

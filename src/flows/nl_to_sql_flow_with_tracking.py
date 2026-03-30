@@ -20,24 +20,26 @@ class NLToSQLFlowWithTracking(NLToSQLFlow):
         super().__init__(agents)
         self.start_time = None
 
-    def kickoff(self, question: str = None):
+    def kickoff(self, question: str = None, session_id: str = "default_session"):
         """
         Execute flow with cost tracking
 
         Args:
             question: User's natural language question
+            session_id: Session identifier
 
         Returns:
             Final response with cost tracking logged
         """
         if question:
             self.question = question
+        self.session_id = session_id
 
         # Track start time
         self.start_time = time.time()
 
         # Execute the flow
-        result = super().kickoff()
+        result = super().kickoff(question=question, session_id=session_id)
 
         # Calculate duration
         duration = time.time() - self.start_time

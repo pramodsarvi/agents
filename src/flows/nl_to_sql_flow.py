@@ -14,6 +14,7 @@ from crewai.flow.flow import listen, start
 class PipelineContext:
     """Context passed through pipeline stages"""
     question: str
+    session_id: str = "default_session"
     understanding: str = ""
     memory_context: str = ""
     schema_mapping: str = ""
@@ -36,19 +37,19 @@ class NLToSQLFlow(Flow):
         super().__init__()
         self.agents = agents
         self.question = ""
+        self.session_id = "default_session"
 
-    def kickoff(self, question: str = None):
+    def kickoff(self, question: str = None, session_id: str = "default_session"):
         """
         Start the flow with a question
-
+        
         Args:
             question: The user's natural language question
-
-        Returns:
-            Final response from the pipeline
+            session_id: Session identifier for context
         """
         if question:
             self.question = question
+        self.session_id = session_id
 
         # Check if we're in an async context
         try:
@@ -65,15 +66,39 @@ class NLToSQLFlow(Flow):
         STAGE 1: Understanding (NLU + Memory in parallel)
         Dynamically understand ANY question
         """
+        from src.memory.manager import SessionManager
+        
         print("\n" + "="*80)
         print("STAGE 1: UNDERSTANDING")
         print("="*80)
 
         question = self.question
-        context = PipelineContext(question=question)
+        context = PipelineContext(question=question, session_id=self.session_id)
 
         try:
-            # NLU - understand the question
+            # Memory - check conversation context FIRST
+            print("💭 Memory Agent checking context...")
+            history_context = SessionManager.format_history_for_prompt(self.session_id)
+            
+            memory_task = Task(
+                description=f"""
+                Analyze the following conversation history for context relevant to: {question}
+                
+                History:
+                {history_context}
+
+                If this is a follow-up question (like "What about their departments?"
+                or "Show me more details"), provide the context from previous queries.
+
+                If this is a new question, explicitly state that no relevant prior context exists.
+                """,
+                expected_output="Conversation context or note that this is a new query",
+                agent=self.agents['memory_agent']
+            )
+            memory_result = self.agents['memory_agent'].execute_task(memory_task)
+            context.memory_context = str(memory_result)
+
+            # NLU - understand the question (with memory context)
             print("\n📋 NLU Agent analyzing question...")
             nlu_task = Task(
                 description=f"""
@@ -84,8 +109,9 @@ class NLToSQLFlow(Flow):
                 - Aggregations required
                 - Time periods
                 - Sorting/grouping needs
-
+                
                 Question: {question}
+                Context: {context.memory_context}
 
                 Be specific and structured. Extract everything dynamically.
                 """,
@@ -95,23 +121,6 @@ class NLToSQLFlow(Flow):
             nlu_result = self.agents['nlu_agent'].execute_task(nlu_task)
             context.understanding = str(nlu_result)
 
-            # Memory - check conversation context
-            print("💭 Memory Agent checking context...")
-            memory_task = Task(
-                description=f"""
-                Check conversation history for context relevant to: {question}
-
-                If this is a follow-up question (like "What about their departments?"
-                or "Show me more details"), provide the context from previous queries.
-
-                If this is a new question, note that no prior context exists.
-                """,
-                expected_output="Conversation context or note that this is a new query",
-                agent=self.agents['memory_agent']
-            )
-            memory_result = self.agents['memory_agent'].execute_task(memory_task)
-            context.memory_context = str(memory_result)
-
             print("✅ Understanding complete")
 
         except Exception as e:
@@ -119,6 +128,10 @@ class NLToSQLFlow(Flow):
             return self.stage_error_handling(context)
 
         return context
+    
+    # ... (other stages remain mostly same until update)
+
+
 
     @listen(stage_1_understanding)
     def stage_2_schema_mapping(self, context: PipelineContext) -> PipelineContext:
@@ -426,6 +439,8 @@ class NLToSQLFlow(Flow):
         STAGE 8: Context Update
         Store context for follow-up questions
         """
+        from src.memory.manager import SessionManager
+        
         if context.error:
             return context.final_response or context.error
 
@@ -435,8 +450,12 @@ class NLToSQLFlow(Flow):
 
         try:
             print("🧠 Updating conversation context...")
-            # Store context for next question
-            # (In a real system, this would update a context store)
+            # Store context for next question using persistent storage
+            SessionManager.add_turn(
+                context.session_id, 
+                context.question, 
+                context.final_response
+            )
 
             print("✅ Context updated")
             print("\n" + "="*80)

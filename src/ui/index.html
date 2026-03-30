@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Intelligence AI</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Markdown Renderer -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Header -->
+        <header class="sidebar">
+            <div class="brand">
+                <div class="logo-icon"><i class="fa-solid fa-cube"></i></div>
+                <h1>Warehouse<br><span>Intelligence</span></h1>
+            </div>
+
+            <section class="auth-panel" id="auth-panel">
+                <div class="auth-state" id="auth-state-logged-out">
+                    <h3>Account</h3>
+                    <form id="auth-form" class="auth-form">
+                        <input type="text" id="auth-username" placeholder="Username" autocomplete="username">
+                        <input type="password" id="auth-password" placeholder="Password" autocomplete="current-password">
+                        <div class="auth-actions">
+                            <button type="button" id="login-btn" class="secondary-btn">Login</button>
+                            <button type="button" id="register-btn" class="primary-btn">Register</button>
+                        </div>
+                    </form>
+                    <p class="auth-hint">History is stored per account and available across logins.</p>
+                </div>
+                <div class="auth-state hidden" id="auth-state-logged-in">
+                    <div class="user-badge">
+                        <div>
+                            <div class="user-label">Signed in</div>
+                            <div class="user-name" id="user-name"></div>
+                        </div>
+                        <button type="button" id="logout-btn" class="ghost-btn">Logout</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="sessions-panel hidden" id="sessions-panel">
+                <div class="sessions-header">
+                    <h3>Chats</h3>
+                    <button type="button" id="new-session-btn" class="primary-btn compact-btn">
+                        <i class="fa-solid fa-plus"></i> New
+                    </button>
+                </div>
+                <div class="session-list" id="session-list"></div>
+            </section>
+            
+            <nav class="nav-menu">
+                <a href="#" class="active"><i class="fa-regular fa-comments"></i> Chat</a>
+                <!-- Future features -->
+                <a href="#" class="disabled"><i class="fa-solid fa-chart-pie"></i> Dashboards</a>
+                <a href="#" class="disabled"><i class="fa-solid fa-database"></i> Schema</a>
+            </nav>
+
+            <div class="controls">
+                <h3>Configuration</h3>
+                <div class="toggle-control">
+                    <label class="switch">
+                        <input type="checkbox" id="analyze-toggle">
+                        <span class="slider round"></span>
+                    </label>
+                    <span class="label-text">Deep Analysis</span>
+                </div>
+                <div class="toggle-control">
+                    <label class="switch">
+                        <input type="checkbox" id="viz-toggle">
+                        <span class="slider round"></span>
+                    </label>
+                    <span class="label-text">Visualization</span>
+                </div>
+            </div>
+            
+            <div class="connection-status connected" id="connection-status">
+                <span class="dot"></span> System Online
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="chat-interface">
+            <div class="chat-history" id="chat-history">
+                <!-- Welcome Message -->
+                <div class="message system-message">
+                    <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="content">
+                        <h2>Hello! I'm your Warehouse AI Assistant.</h2>
+                        <p>I can help you query your database using natural language. Ask me anything about employees, stock levels, or operational data.</p>
+                        <div class="suggestions">
+                            <button onclick="setInput('How many employees work in California?')">How many employees in California?</button>
+                            <button onclick="setInput('Show me the top 5 stores by sales volume')">Top 5 stores by sales</button>
+                            <button onclick="setInput('Analyze the attendance patterns for last month')">Analyze attendance patterns</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pipeline Progress Overlay (Hidden by default) -->
+            <div class="pipeline-progress" id="pipeline-progress">
+                <div class="stage" id="stage-1">
+                    <div class="stage-icon"><i class="fa-solid fa-brain"></i></div>
+                    <div class="stage-name">Understanding</div>
+                    <div class="stage-loader"></div>
+                </div>
+                <div class="connector"></div>
+                <div class="stage" id="stage-2">
+                    <div class="stage-icon"><i class="fa-solid fa-table-list"></i></div>
+                    <div class="stage-name">Mapping</div>
+                    <div class="stage-loader"></div>
+                </div>
+                <div class="connector"></div>
+                <div class="stage" id="stage-3">
+                    <div class="stage-icon"><i class="fa-solid fa-code"></i></div>
+                    <div class="stage-name">SQL Gen</div>
+                    <div class="stage-loader"></div>
+                </div>
+                <div class="connector"></div>
+                <div class="stage" id="stage-4">
+                    <div class="stage-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="stage-name">Validation</div>
+                    <div class="stage-loader"></div>
+                </div>
+                <div class="connector"></div>
+                <div class="stage" id="stage-5">
+                    <div class="stage-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="stage-name">Execution</div>
+                    <div class="stage-loader"></div>
+                </div>
+                
+                <!-- Optional Stages -->
+                <div class="optional-stages-wrapper">
+                    <div class="connector optional hidden" id="connector-6"></div>
+                    <div class="stage optional hidden" id="stage-6">
+                        <div class="stage-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+                        <div class="stage-name">Analysis</div>
+                        <div class="stage-loader"></div>
+                    </div>
+                    
+                    <div class="connector optional hidden" id="connector-7"></div>
+                    <div class="stage optional hidden" id="stage-7">
+                        <div class="stage-icon"><i class="fa-solid fa-chart-simple"></i></div>
+                        <div class="stage-name">Viz</div>
+                        <div class="stage-loader"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <form id="query-form" onsubmit="handleQuery(event)">
+                    <div class="input-wrapper">
+                        <input type="text" id="query-input" placeholder="Ask a question about your data..." autocomplete="off">
+                        <button type="submit" id="send-btn">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Templates -->
+    <template id="user-message-template">
+        <div class="message user-message">
+            <div class="content"></div>
+            <div class="avatar"><i class="fa-solid fa-user"></i></div>
+        </div>
+    </template>
+
+    <template id="agent-response-template">
+        <div class="message agent-message">
+            <div class="avatar"><i class="fa-solid fa-cube"></i></div>
+            <div class="content">
+                <div class="answer-text markdown-body"></div>
+                
+                <div class="metadata">
+                    <div class="sql-section hidden">
+                        <div class="meta-header" onclick="toggleSql(this)">
+                            <span><i class="fa-solid fa-code"></i> Generated SQL</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                        <div class="code-block">
+                            <pre><code class="language-sql"></code></pre>
+                        </div>
+                    </div>
+                    <div class="execution-time">
+                        <i class="fa-solid fa-clock"></i> <span class="time-val">0.00s</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script src="app.js"></script>
+</body>
+</html>

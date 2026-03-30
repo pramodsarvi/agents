@@ -11,12 +11,18 @@ CREATE TABLE sites (
     site_id SERIAL PRIMARY KEY,
     site_name VARCHAR(100) NOT NULL,
     site_code VARCHAR(20) UNIQUE NOT NULL,
+    region VARCHAR(50),
     address VARCHAR(255),
     city VARCHAR(100),
     state VARCHAR(50),
     zip_code VARCHAR(20),
     country VARCHAR(50) DEFAULT 'USA',
     phone VARCHAR(20),
+    regional_director VARCHAR(100),
+    monthly_revenue DECIMAL(14, 2) DEFAULT 0,
+    monthly_operating_cost DECIMAL(14, 2) DEFAULT 0,
+    total_inventory_value DECIMAL(14, 2) DEFAULT 0,
+    utilization_rate DECIMAL(5, 2) DEFAULT 0,
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -31,6 +37,15 @@ CREATE TABLE stores (
     store_type VARCHAR(50), -- 'warehouse', 'distribution_center', 'retail', 'fulfillment'
     capacity INTEGER, -- storage capacity in sq ft or units
     manager_name VARCHAR(100),
+    monthly_revenue DECIMAL(14, 2) DEFAULT 0,
+    quarterly_revenue DECIMAL(14, 2) DEFAULT 0,
+    monthly_operating_cost DECIMAL(14, 2) DEFAULT 0,
+    inventory_value DECIMAL(14, 2) DEFAULT 0,
+    avg_order_value DECIMAL(10, 2) DEFAULT 0,
+    daily_orders INTEGER DEFAULT 0,
+    return_rate DECIMAL(5, 2) DEFAULT 0,
+    on_time_shipment_rate DECIMAL(5, 2) DEFAULT 0,
+    customer_satisfaction_score DECIMAL(4, 2) DEFAULT 0,
     is_operational BOOLEAN DEFAULT true,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -78,6 +93,7 @@ CREATE INDEX idx_employees_store ON employees(store_id);
 CREATE INDEX idx_employees_site ON employees(site_id);
 CREATE INDEX idx_employees_status ON employees(employment_status);
 CREATE INDEX idx_stores_site ON stores(site_id);
+CREATE INDEX idx_stores_monthly_revenue ON stores(monthly_revenue);
 CREATE INDEX idx_punch_records_employee ON punch_records(employee_id);
 CREATE INDEX idx_punch_records_date ON punch_records(punch_date);
 CREATE INDEX idx_punch_records_store ON punch_records(store_id);
@@ -147,3 +163,30 @@ FROM punch_records pr
 JOIN employees e ON pr.employee_id = e.employee_id
 JOIN stores s ON pr.store_id = s.store_id
 ORDER BY pr.punch_date DESC, pr.punch_in_time DESC;
+
+-- View for store-level business performance
+CREATE OR REPLACE VIEW v_store_performance AS
+SELECT
+    s.store_id,
+    s.store_name,
+    s.store_code,
+    s.store_type,
+    st.site_name,
+    st.region,
+    s.capacity,
+    s.daily_orders,
+    s.avg_order_value,
+    s.monthly_revenue,
+    s.quarterly_revenue,
+    s.monthly_operating_cost,
+    (s.monthly_revenue - s.monthly_operating_cost) AS monthly_profit,
+    CASE
+        WHEN s.monthly_revenue > 0 THEN ROUND(((s.monthly_revenue - s.monthly_operating_cost) / s.monthly_revenue) * 100, 2)
+        ELSE 0
+    END AS profit_margin_pct,
+    s.inventory_value,
+    s.return_rate,
+    s.on_time_shipment_rate,
+    s.customer_satisfaction_score
+FROM stores s
+JOIN sites st ON s.site_id = st.site_id;

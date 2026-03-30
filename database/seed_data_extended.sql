@@ -264,6 +264,40 @@ INSERT INTO employees (employee_code, first_name, last_name, email, phone, store
 ('EMP-172', 'Nannie', 'Chambers', 'nannie.c@warehouse.com', '404-555-8016', 17, 8, 'Inventory Specialist', 'inventory', '2021-03-18', 'on_leave', 24.00, 'morning'),
 ('EMP-173', 'Lonnie', 'Daniels', 'lonnie.d@warehouse.com', '619-555-1513', 34, 15, 'Shipping Clerk', 'shipping', '2020-09-05', 'inactive', 21.00, 'afternoon');
 
+-- Refresh business metrics for the expanded footprint
+UPDATE sites
+SET
+    region = CASE
+        WHEN state IN ('CA', 'WA', 'AZ') THEN 'West'
+        WHEN state IN ('NJ', 'MA', 'PA') THEN 'East'
+        WHEN state IN ('IL', 'MI', 'MO', 'CO') THEN 'Central'
+        WHEN state IN ('TX', 'GA', 'FL') THEN 'South'
+        ELSE 'National'
+    END,
+    regional_director = CASE
+        WHEN region = 'West' THEN 'Olivia Carter'
+        WHEN region = 'East' THEN 'Benjamin Foster'
+        WHEN region = 'Central' THEN 'Grace Simmons'
+        WHEN region = 'South' THEN 'Henry Brooks'
+        ELSE 'Natalie Reed'
+    END,
+    monthly_revenue = 900000 + (site_id * 185000),
+    monthly_operating_cost = 420000 + (site_id * 76000),
+    total_inventory_value = 2200000 + (site_id * 315000),
+    utilization_rate = ROUND((68 + (site_id * 1.9))::numeric, 2);
+
+UPDATE stores
+SET
+    monthly_revenue = 180000 + (store_id * 42500),
+    quarterly_revenue = (180000 + (store_id * 42500)) * 3,
+    monthly_operating_cost = 92000 + (store_id * 21000),
+    inventory_value = 350000 + (store_id * 87000),
+    avg_order_value = ROUND((145 + (store_id * 6.5))::numeric, 2),
+    daily_orders = 110 + (store_id * 14),
+    return_rate = ROUND((1.8 + (store_id * 0.17))::numeric, 2),
+    on_time_shipment_rate = ROUND((96.5 - (store_id * 0.28))::numeric, 2),
+    customer_satisfaction_score = ROUND((4.15 + ((store_id % 4) * 0.12))::numeric, 2);
+
 -- Summary of additions
 SELECT 'Extended data loaded successfully!' AS status;
 SELECT COUNT(*) AS total_sites_now FROM sites;
